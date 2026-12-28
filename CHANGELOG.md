@@ -1,3 +1,7 @@
+## 0.0.4+ohos.1
+
+* Added HarmonyOS NEXT (OHOS, API 15+) support using `@kit.AppGalleryKit` `appInfoManager` (`queryDynamicIcons`, `selectDynamicIcon`, `disableDynamicIcon`).
+
 ## 0.0.4
 * Add Swift Package Manager support for iOS.
 

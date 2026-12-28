@@ -99,6 +99,15 @@ Open your ios project in Xcode, select your app target, go to __Build Settings__
 
 ## Usage
 
+### HarmonyOS NEXT (OHOS)
+
+This fork adds HarmonyOS NEXT (API 15+) support via `@kit.AppGalleryKit` (`appInfoManager`):
+
+1. Your app must be formally released on **HUAWEI AppGallery** (in-house distribution is not supported).
+2. Enable **Icon Management Service** in HarmonyOS Developer Console (`分发 > 服务 > 图标管理`), upload alternate icons, and wait for approval to obtain each `iconId`.
+3. Pass `defaultIcon` (maps to `appInfoManager.disableDynamicIcon()`) and the approved `iconId` values (map to `appInfoManager.selectDynamicIcon(iconId)`) into `initialize(icons, defaultIcon)`.
+4. `getCurrentIcon()` safely falls back to `defaultIcon` when no dynamic icon is configured (`1006800010`) or unsupported. `shouldKeepAlive` is ignored on HarmonyOS because switching does not require restarting the app.
+
 Congratulations, you can now use the plugin!!! 🥳🎉🎊
 
 ### Setup

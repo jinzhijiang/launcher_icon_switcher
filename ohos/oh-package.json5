@@ -1,0 +1,11 @@
+{
+  "name": "launcher_icon_switcher",
+  "version": "1.0.0",
+  "description": "HarmonyOS NEXT (OHOS) implementation for launcher_icon_switcher using @kit.AppGalleryKit appInfoManager.",
+  "main": "index.ets",
+  "author": "",
+  "license": "MIT",
+  "dependencies": {
+    "@ohos/flutter_ohos": "file:./har/flutter.har"
+  }
+}

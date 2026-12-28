@@ -1,0 +1,10 @@
+/node_modules
+/oh_modules
+/local.properties
+/.idea
+/.clangd
+/.clang-format
+/.clang-tidy
+/build
+/har
+.DS_Store

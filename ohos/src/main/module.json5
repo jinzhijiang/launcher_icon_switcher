@@ -1,0 +1,12 @@
+{
+  "module": {
+    "name": "launcher_icon_switcher",
+    "type": "har",
+    "description": "HarmonyOS NEXT (OHOS) plugin for switching app launcher icons via AppGallery Kit.",
+    "deviceTypes": [
+      "phone",
+      "tablet",
+      "2in1"
+    ]
+  }
+}

@@ -1,6 +1,6 @@
 name: launcher_icon_switcher
 description: A Flutter plugin that allows you to switch your app launcher icon or check the currently set one.
-version: 0.0.4
+version: 0.0.4+ohos.1
 homepage: https://github.com/artcodefun/launcher_icon_switcher
 issue_tracker: https://github.com/artcodefun/launcher_icon_switcher/issues
 
@@ -39,6 +39,8 @@ flutter:
         package: com.example.launcher_icon_switcher
         pluginClass: LauncherIconSwitcherPlugin
       ios:
+        pluginClass: LauncherIconSwitcherPlugin
+      ohos:
         pluginClass: LauncherIconSwitcherPlugin
 
   # To add assets to your plugin package, add an assets section, like this:
