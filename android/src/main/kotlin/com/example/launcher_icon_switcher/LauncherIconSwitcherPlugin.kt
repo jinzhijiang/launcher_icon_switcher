@@ -4,6 +4,7 @@ import android.app.Activity
 import android.content.ComponentName
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.content.pm.PackageManager.COMPONENT_ENABLED_STATE_DEFAULT
 import android.content.pm.PackageManager.COMPONENT_ENABLED_STATE_DISABLED
 import android.content.pm.PackageManager.COMPONENT_ENABLED_STATE_ENABLED
 import androidx.core.content.ContextCompat.startActivity
@@ -21,6 +22,7 @@ class LauncherIconSwitcherPlugin : FlutterPlugin, MethodCallHandler, ActivityAwa
     private var activity: Activity? = null
     private lateinit var icons: List<String>
     private lateinit var defaultIcon: String
+    private var bootstrapIcon: String? = null
     private var isInitialized: Boolean = false
 
     companion object {
@@ -42,6 +44,7 @@ class LauncherIconSwitcherPlugin : FlutterPlugin, MethodCallHandler, ActivityAwa
             "initialize" -> {
                 icons = call.argument<List<String>>("icons")!!
                 defaultIcon = call.argument<String>("defaultIcon")!!
+                bootstrapIcon = call.argument<String>("androidBootstrapIcon")
                 if (icons.isEmpty()) return result.error(
                     noIconsError, noIconsErrorDescription, null
                 )
@@ -68,6 +71,16 @@ class LauncherIconSwitcherPlugin : FlutterPlugin, MethodCallHandler, ActivityAwa
                     if (state == COMPONENT_ENABLED_STATE_ENABLED) return result.success(i)
                 }
 
+                val bootstrap = bootstrapIcon
+                if (bootstrap != null) {
+                    val bootstrapState = pm.getComponentEnabledSetting(
+                        ComponentName(packageName, "$packageName.$bootstrap")
+                    )
+                    if (bootstrapState != COMPONENT_ENABLED_STATE_DISABLED) {
+                        return result.success(bootstrap)
+                    }
+                }
+
                 result.success(defaultIcon)
             }
             "setIcon" -> {
@@ -85,26 +98,68 @@ class LauncherIconSwitcherPlugin : FlutterPlugin, MethodCallHandler, ActivityAwa
                 val ctx = activity!!.applicationContext
                 val pm = ctx.packageManager
                 val packageName = ctx.packageName
+                val bootstrap = bootstrapIcon
 
-                for (i in icons) {
+                if (bootstrap != null) {
+                    // 1. Always enable the target alias FIRST so there is never a zero-launcher window.
                     pm.setComponentEnabledSetting(
-                        ComponentName(packageName, "$packageName.$i"),
-                        if (i == targetIcon) COMPONENT_ENABLED_STATE_ENABLED else COMPONENT_ENABLED_STATE_DISABLED,
+                        ComponentName(packageName, "$packageName.$targetIcon"),
+                        COMPONENT_ENABLED_STATE_ENABLED,
                         PackageManager.DONT_KILL_APP
                     )
+
+                    // 2. Reset all other alternate aliases to DEFAULT (0) instead of DISABLED (2).
+                    //    For aliases declared with android:enabled="false" in Manifest, resetting to
+                    //    DEFAULT updates the launcher icon without causing ActivityTaskManager to
+                    //    finish the foreground task.
+                    for (i in icons) {
+                        if (i != targetIcon && i != bootstrap) {
+                            pm.setComponentEnabledSetting(
+                                ComponentName(packageName, "$packageName.$i"),
+                                COMPONENT_ENABLED_STATE_DEFAULT,
+                                PackageManager.DONT_KILL_APP
+                            )
+                        }
+                    }
+
+                    // 3. Only permanently DISABLE the initial enabled="true" bootstrap alias on
+                    //    the very first switch away from it, and restart only then if requested.
+                    if (targetIcon != bootstrap) {
+                        val bootstrapComponent = ComponentName(packageName, "$packageName.$bootstrap")
+                        val bootstrapState = pm.getComponentEnabledSetting(bootstrapComponent)
+                        if (bootstrapState != COMPONENT_ENABLED_STATE_DISABLED) {
+                            pm.setComponentEnabledSetting(
+                                bootstrapComponent,
+                                COMPONENT_ENABLED_STATE_DISABLED,
+                                PackageManager.DONT_KILL_APP
+                            )
+                            if (shouldKeepAlive) {
+                                restartWithAlias(packageName, targetIcon)
+                            }
+                        }
+                    }
+
+                    return result.success(null)
+                }
+
+                // Legacy mode: enable target FIRST, then disable others.
+                pm.setComponentEnabledSetting(
+                    ComponentName(packageName, "$packageName.$targetIcon"),
+                    COMPONENT_ENABLED_STATE_ENABLED,
+                    PackageManager.DONT_KILL_APP
+                )
+                for (i in icons) {
+                    if (i != targetIcon) {
+                        pm.setComponentEnabledSetting(
+                            ComponentName(packageName, "$packageName.$i"),
+                            COMPONENT_ENABLED_STATE_DISABLED,
+                            PackageManager.DONT_KILL_APP
+                        )
+                    }
                 }
 
                 if (shouldKeepAlive) {
-                    val intent = Intent()
-                    intent.setClassName(
-                        packageName!!,
-                        ComponentName(packageName, "$packageName.$targetIcon").className
-                    )
-                    intent.action = Intent.ACTION_MAIN
-                    intent.flags = Intent.FLAG_ACTIVITY_NEW_TASK or
-                            Intent.FLAG_ACTIVITY_CLEAR_TASK
-                    activity!!.finish()
-                    startActivity(activity!!.applicationContext, intent, null)
+                    restartWithAlias(packageName, targetIcon)
                 }
 
                 return result.success(null)
@@ -113,6 +168,20 @@ class LauncherIconSwitcherPlugin : FlutterPlugin, MethodCallHandler, ActivityAwa
                 result.notImplemented()
             }
         }
+    }
+
+    private fun restartWithAlias(packageName: String, targetIcon: String) {
+        val currentActivity = activity ?: return
+        val intent = Intent()
+        intent.setClassName(
+            packageName,
+            ComponentName(packageName, "$packageName.$targetIcon").className
+        )
+        intent.action = Intent.ACTION_MAIN
+        intent.flags = Intent.FLAG_ACTIVITY_NEW_TASK or
+            Intent.FLAG_ACTIVITY_CLEAR_TASK
+        currentActivity.finish()
+        startActivity(currentActivity.applicationContext, intent, null)
     }
 
     override fun onDetachedFromEngine(binding: FlutterPlugin.FlutterPluginBinding) {

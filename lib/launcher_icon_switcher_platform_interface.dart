@@ -26,7 +26,11 @@ abstract class LauncherIconSwitcherPlatform extends PlatformInterface {
 
   /// Initializes plugin with [icons] and [defaultIcon].
   /// Should be called before any other method
-  Future<void> initialize(List<String> icons, String defaultIcon) {
+  Future<void> initialize(
+    List<String> icons,
+    String defaultIcon, {
+    String? androidBootstrapIcon,
+  }) {
     throw UnimplementedError(
         'initialize(List<String> icons, String defaultIcon) has not been implemented.');
   }

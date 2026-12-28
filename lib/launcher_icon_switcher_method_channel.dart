@@ -10,9 +10,17 @@ class MethodChannelLauncherIconSwitcher extends LauncherIconSwitcherPlatform {
   final methodChannel = const MethodChannel('launcher_icon_switcher');
 
   @override
-  Future<void> initialize(List<String> icons, String defaultIcon) async =>
-      await methodChannel.invokeMethod(
-          'initialize', {'icons': icons, 'defaultIcon': defaultIcon});
+  Future<void> initialize(
+    List<String> icons,
+    String defaultIcon, {
+    String? androidBootstrapIcon,
+  }) async =>
+      await methodChannel.invokeMethod('initialize', {
+        'icons': icons,
+        'defaultIcon': defaultIcon,
+        if (androidBootstrapIcon != null)
+          'androidBootstrapIcon': androidBootstrapIcon,
+      });
 
   @override
   Future<String> getCurrentIcon() async =>
